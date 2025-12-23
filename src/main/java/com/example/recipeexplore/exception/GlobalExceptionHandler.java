@@ -2,23 +2,31 @@ package com.example.recipeexplore.exception;
 
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
-import org.springframework.graphql.data.method.annotation.GraphQlExceptionHandler;
-import org.springframework.stereotype.Controller;
+import org.springframework.graphql.execution.DataFetcherExceptionResolverAdapter;
+import org.springframework.graphql.execution.ErrorType;
+import org.springframework.stereotype.Component;
 
-@Controller
-public class GlobalExceptionHandler {
+@Component
+public class GlobalExceptionHandler extends DataFetcherExceptionResolverAdapter {
 
-    @GraphQlExceptionHandler(RecipeNotFoundException.class)
-    public GraphQLError handleRecipeNotFound(RecipeNotFoundException ex) {
-        return GraphqlErrorBuilder.newError()
-            .message(ex.getMessage())
-            .build();
-    }
+    @Override
+    protected GraphQLError resolveToSingleError(Throwable ex,
+                                                graphql.schema.DataFetchingEnvironment env) {
 
-    @GraphQlExceptionHandler(IllegalArgumentException.class)
-    public GraphQLError handleIllegalArgument(IllegalArgumentException ex) {
-        return GraphqlErrorBuilder.newError()
-            .message(ex.getMessage())
-            .build();
+        if (ex instanceof RecipeNotFoundException) {
+            return GraphqlErrorBuilder.newError(env)
+                .message(ex.getMessage())
+                .errorType(ErrorType.NOT_FOUND)
+                .build();
+        }
+
+        if (ex instanceof IllegalArgumentException) {
+            return GraphqlErrorBuilder.newError(env)
+                .message(ex.getMessage())
+                .errorType(ErrorType.BAD_REQUEST)
+                .build();
+        }
+
+        return null; // fallback GraphQL
     }
 }
